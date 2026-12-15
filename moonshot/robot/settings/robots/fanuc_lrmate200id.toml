@@ -1,0 +1,25 @@
+# FANUC LR Mate 200iD: kinematics and joint limits as an earlier bag-sanding builder held them (its closed-form IK
+# and FK matched ROBOGUIDE's to 0.0001 deg on 42,334 poses), and the controller rules that builder probed on the
+# virtual controller. Units in the key names.
+name = "FANUC LR Mate 200iD"
+
+[arm]
+a1_mm = 50.0   # J1's axis to J2's
+a2_mm = 330.0  # upper arm
+a3_mm = 35.0   # J3 to the forearm's axis
+d4_mm = 335.0  # forearm to the wrist centre
+d6_mm = 80.0   # wrist centre to the faceplate
+
+[limits]
+# J1 +/-170, J2 -100..145, J3 -70..205, J5 +/-125, J6 +/-360 (that builder). J4: FANUC's +/-190 (GUESS: that builder
+# keeps J4 within +/-180 and sets no limit of its own).
+joint_min_deg = [-170.0, -100.0, -70.0, -190.0, -125.0, -360.0]
+joint_max_deg = [170.0, 145.0, 205.0, 190.0, 125.0, 360.0]
+j2_plus_j3_deg = [-70.0, 205.0]  # probed on the virtual controller: MOTN-017 (A:2,3) below -70; none up to 205
+ik_j3_max_deg = 180.0  # ROBOGUIDE's IK never returns J3 above 180 (1.69 million cached solutions), so neither does ik()
+# GUESS: FANUC's published LR Mate 200iD speeds (not in that builder, which never needed them)
+top_speed_deg_s = [450.0, 380.0, 520.0, 550.0, 545.0, 1000.0]
+
+[controller]  # rules that builder found on the virtual controller
+wrist_off_j1_axis_min_mm = 30.0  # MOTN-018: a set-down 8-14 mm out was refused; 17 mm ran
+j5_min_deg = 5.0                 # |J5| on a Cartesian move: from J5 = -1.1 SRVO-114 / MOTN-023; 5.4 ran

@@ -228,6 +228,65 @@ controller loads an `.LS` file with FANUC's ASCII Upload option, or after conver
 
 The four samples pass the same check on a 0.03 in grid.
 
+## Robot programs for a sanding cell: `moonshot.robot`
+
+Moonshot's FANUC program (above) is the plan's path in the drum's frame. `moonshot.robot` turns that plan into
+programs one particular cell can run, and checks them. Three settings files describe the cell. The **robot**
+file holds the arm's lengths and limits. The **cell** file holds the sander and everything around it as closed
+stand-ins, the tool and hoses the arm carries, the program names and registers, and every margin. The **part**
+file holds the part's model, its holder, its scan and the frames it was planned in.
+
+```bash
+pip install -e ".[moonshot]"
+export OPENBLAS_NUM_THREADS=1          # the work is single-core NumPy; OpenBLAS's threads only slow it
+D=moonshot/robot/settings/demo         # a made-up cell and part, with Moonshot's plan for the part
+python -m moonshot.robot build $D/data/plan/program.csv --robot fanuc_m710ic50 \
+    --cell $D/cell.toml --part $D/part.toml --out results/demo
+python -m moonshot.robot check results/demo
+```
+
+What `build` does:
+
+- **Runs.** It splits the plan into runs, each written in a frame on the sleeve's axis, turned to one of the
+  cell's presentation angles. Every run stays inside every margin at every sleeve. The margins cover:
+  - reach and joint limits, including the J2 + J3 rule;
+  - force control's singular poses;
+  - clearance from the sander, the stand, the hoses and the cell;
+  - how fast the real part's depth under the model (from the scan) changes along the push.
+- **Joins.** Runs are joined by set-downs, lift-offs and checked joint moves. Every run reaches home from both
+  of its ends.
+- **Output.** It writes two versions of the programs: the contouring version, whose force lines run only at the
+  sanding stand-off, and a plain version with no force line. It also writes a frame program per sleeve, a gap
+  check, and `build.json` / `build.npz`, which record every run and what each lost move was lost to.
+
+`check` reads the programs back from their text alone, the way the controller runs them. It solves every
+position on its own CONFIG and measures every check again, with no help from the builder. It writes
+`check.json` and exits 1 if any check fails. Two more commands report on a build: `coverage` shows how much of
+the part a build sands, and `bridges` shows what the check measured along the plan's bridge moves.
+
+**The cache.** Every expensive stage is cut into pieces, and each piece is saved under a BLAKE2b key. The key
+covers the piece's inputs, the source of the functions that compute it, the rules it reads, and the content of
+the three settings files, including every file they name. Change any of these and that piece alone is computed
+again. A warm build writes the same bytes as a build with `--no-cache`. The cache lives in `<out>/../cache` by
+default, or wherever `--cache DIR` puts it.
+
+**Reproducible stamps.** Set `SOURCE_DATE_EPOCH` and the LS files' CREATE/MODIFIED lines are that time, so two
+builds can be compared byte for byte.
+
+**Settings files** are TOML, with units in the key names. Paths in keys ending `_file` or `_files` are read
+relative to the settings file. `--robot` also takes the name of a bundled robot:
+
+- `fanuc_m710ic50`: FANUC M-710iC/50.
+- `fanuc_lrmate200id`: FANUC LR Mate 200iD, checked against an independent closed-form solver matched to
+  ROBOGUIDE.
+
+Copy the demo cell and part, and change them, to describe a real cell. `make_demo.py` beside the demo files
+shows how its part, scan and plan were made. Keep a real cell's and part's settings, meshes and scans out of
+git.
+
+The builder moved here from a standalone sanding builder, unchanged. On that builder's own cell, a build from
+the settings files gives the same programs byte for byte, and the same check.
+
 ## Which file format?
 
 **Use binary STL, exported from CAD at a fine tolerance** (chordal deviation ≤ 0.0005 in, angle ≤ 5°), and pass
@@ -628,3 +687,18 @@ The tests cover the following:
   3D scene matches its results (each drum center a radius off its point, shifted by its tracking offset), a robot
   program written in a moved and turned part frame whose contacts land back on the part, downloads, and refused
   paths and options.
+- `moonshot.robot`, against an independent LR Mate 200iD solver:
+  - FK to 1e-6 mm;
+  - IK's solutions, configuration by configuration, to 1e-6 deg;
+  - IK finding the joints FK started from, on both robots.
+- Settings files:
+  - their named files resolve beside them and enter the hash;
+  - a missing key or file, or a file of the wrong kind, is refused by name.
+- The LS writer: positions read back as written, and the stamps follow `SOURCE_DATE_EPOCH`.
+- The demo cell and part, built and checked:
+  - the check passes;
+  - a warm cache and a build without one write the same bytes as a cold build;
+  - a changed rule in the cell's settings changes every cached piece's key.
+- With `MOONSHOT_ROBOT_PRIVATE` set to a folder holding a private cell (`cell.toml`, `part.toml`, `program.csv`,
+  and `reference/` with the original builder's LS files and `check.json` for plan lines 3300-3520), a slice of
+  that cell is built and checked and compared byte for byte.

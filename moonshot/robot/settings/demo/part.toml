@@ -1,0 +1,21 @@
+# A made-up part for the demo and the tests: a rounded block 1.2 x 2.0 x 2.4 in on a small holder, its scan, and the
+# frames Moonshot planned it in. make_demo.py writes its files. Units in the key names.
+kind = "part"
+name = "demo block"
+
+[frames]
+part_frame_in_faceplate_xyzwpr = [0.0, 0.0, 240.0, 0.0, 0.0, 0.0]  # UTOOL: the part frame Moonshot planned in
+moonshot_frame_in = [0.0, 0.0, 0.0]  # the plan's part frame in the model's frame (inches)
+model_mm_to_faceplate_mm = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 240.0], [0.0, 0.0, 0.0, 1.0]]
+
+[rules]
+floor_mm = 4  # the lowest stand-off without force
+
+[blade]  # the holder's blade, as scanned: unmatched scan points this near the middle, this low
+half_width_mm = 6
+below_mm = 85
+
+[files]
+model_file = "data/part_faceplate_mm.ply"   # the part model (faceplate frame, mm)
+holder_file = "data/holder_faceplate_mm.ply"  # the holder's stand-in
+scan_file = "data/scan.npz"  # the scan: scan_points, scan_state (0 holder, 1 matched, 2 unmatched), scan_diff (mm), T

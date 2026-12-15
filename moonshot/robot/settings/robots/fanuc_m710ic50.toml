@@ -1,0 +1,22 @@
+# FANUC M-710iC/50: kinematics, joint limits and speeds (FANUC's published data, as the builder's arm.py held them)
+# and the arm's housings as spheres for clearance checks. Units in the key names.
+name = "FANUC M-710iC/50"
+
+[arm]  # FANUC's link lengths
+a1_mm = 150.0   # J1's axis to J2's, along the arm
+a2_mm = 870.0   # upper arm, J2 to J3
+a3_mm = 170.0   # J3 to the forearm's axis
+d4_mm = 1016.0  # forearm, along its axis to the wrist centre
+d6_mm = 175.0   # wrist centre to the faceplate
+
+[limits]
+joint_min_deg = [-180.0, -90.0, -160.0, -360.0, -125.0, -360.0]
+joint_max_deg = [180.0, 135.0, 280.0, 360.0, 125.0, 360.0]
+j2_plus_j3_deg = [-80.5, 205.0]  # J2 + J3, FANUC's "stroke end"
+top_speed_deg_s = [175.0, 175.0, 175.0, 250.0, 250.0, 355.0]
+
+[envelope]  # GUESS: the wrist and forearm housings from photos (FANUC's outline drawing was not to hand)
+wrist_radius_mm = 140.0        # round the wrist centre
+flange_ball_radius_mm = 110.0  # half way from the wrist centre to the faceplate
+forearm_radius_mm = 130.0      # along the forearm's axis
+upper_arm_radius_mm = 150.0    # round the line from J2 to J3

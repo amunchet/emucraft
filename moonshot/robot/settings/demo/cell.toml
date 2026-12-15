@@ -1,0 +1,162 @@
+# A made-up sanding cell for the demo and the tests: a double-ended sander (two sleeves on one shaft, the motor
+# between them) in front of the robot, as closed stand-ins; the tool stack and a hose the robot carries; the frames,
+# the programs' names and registers, and every rule of the build and the check. Units in the key names; WORLD is the
+# robot's (mm, deg).
+kind = "cell"
+name = "demo sander, two sleeves"
+
+[shaft]
+axis = [0.0, 1.0, 0.0]  # the shaft, from sleeve 1 to sleeve 2 (normalised on load)
+middles_mm = { "1" = [1300.0, -300.0, -300.0], "2" = [1300.0, 300.0, -300.0] }  # sandpaper middles, on the axis
+outward = { "1" = -1, "2" = 1 }  # +1: outward from the motor is +axis at that sleeve
+
+[drum]
+radius_mm = 15.24  # the sandpaper (Moonshot planned with a 0.6 in drum)
+moonshot_length_mm = 101.6  # Moonshot's drum (4 in): the planned contact stays within half of it of the middle
+
+[spindle]  # on each spindle: [name, from_mm, to_mm, radius_mm], outward from the sandpaper's middle along the shaft
+"1" = [["sandpaper", -60.0, 60.0, 15.24], ["drum end and groove", -70.0, -60.0, 15.24], ["collar", -90.0, -70.0, 30.0], ["bare shaft", -150.0, -90.0, 12.0]]
+"2" = [["sandpaper", -60.0, 60.0, 15.24], ["drum end and groove", -70.0, -60.0, 15.24], ["collar", -90.0, -70.0, 30.0], ["bare shaft", -150.0, -90.0, 12.0]]
+
+[motor]  # a cylinder about the shaft (shaft frame X)
+along_mm = [-150.0, 150.0]
+radius_mm = 100.0
+
+[[boxes]]  # shaft frame: along the shaft from midway between the sandpapers, toward the robot, above the shaft
+object = "hood 1"
+name = "hood 1"
+along_mm = [-380.0, -220.0]
+toward_robot_mm = [-200.0, -45.0]
+above_shaft_mm = [-60.0, 60.0]
+
+[[boxes]]
+object = "hood 2"
+name = "hood 2"
+along_mm = [220.0, 380.0]
+toward_robot_mm = [-200.0, -45.0]
+above_shaft_mm = [-60.0, 60.0]
+
+[[boxes]]
+object = "stand"
+name = "stand under the motor"
+along_mm = [-200.0, 200.0]
+toward_robot_mm = [-200.0, 150.0]
+above_shaft_mm = [-265.0, -100.0]
+
+[[boxes]]
+object = "floor"
+name = "floor"
+along_mm = [-1000.0, 1000.0]
+toward_robot_mm = [-800.0, 1500.0]
+above_shaft_mm = [-315.0, -265.0]
+
+[[boxes]]
+object = "dust hoses"
+name = "dust hose 1"
+along_mm = [-380.0, -220.0]
+toward_robot_mm = [-350.0, -200.0]
+above_shaft_mm = [-265.0, 60.0]
+
+[[boxes]]
+object = "dust hoses"
+name = "dust hose 2"
+along_mm = [220.0, 380.0]
+toward_robot_mm = [-350.0, -200.0]
+above_shaft_mm = [-265.0, 60.0]
+
+[tool]  # the tool stack from the faceplate to the holder (faceplate frame, mm): a column about the tool axis
+stack_files = ["data/tool_faceplate_mm.ply"]
+
+[hoses]  # the hose stand-ins on the tool (faceplate frame, mm)
+mesh_file = "data/hose_faceplate_mm.ply"
+side_azimuth_deg = 90  # the hoses' side, about the faceplate's Z
+capsules = [
+  {a = [0.0, 75.0, 20.0], b = [0.0, 75.0, 100.0], radius = 15.0},  # air hose
+]
+
+[frames]
+home_deg = [0.0, 0.0, 0.0, 0.0, -90.0, 0.0]  # between the sleeves, arm up, tool down
+
+[program]
+main = { force = "DEMOSAND", plain = "DEMODRY" }
+run_prefix = { force = "DEMOS", plain = "DEMOD" }  # + two digits
+run_comment = "demo part "  # + two digits
+main_comment = "demo part"
+title = "demo part"  # the main programs' first comment line
+machine = "demo sander"  # + ", force" / ", no force"
+frame_comment = "demo "  # + what the frame program sets (16 characters in all)
+gap = "DEMOGAP"
+gap_comment = "demo gap check"
+gap_intro = ["Gap check: the sander off", "T1, 10%, STEP. Run DEMOSF2", "(sleeve 2) or DEMOSF1 first"]  # the gap check's first comment lines
+chunk = 1200  # positions per run program
+move_form = "msec"  # contact moves as timed moves; "mm/sec" writes each move's own speed instead
+frames = [  # one frame program per sleeve (and one from a taught frame, if [frames] has one)
+  { name = "DEMOSF2", what = "sleeve 2, cell", sleeve = 2 },
+  { name = "DEMOSF1", what = "sleeve 1, cell", sleeve = 1 },
+]
+
+[registers]
+run_uf = 7     # the run frame: set from drum_pr and turned by each run's angle
+part_ut = 8    # the part frame
+drum_pr = 80   # the sleeve's axis frame
+frame_pr = 81  # scratch for the tool frame
+offset_pr = 82  # the stand-off offset along the push
+standoff_r = 80  # the stand-off (mm)
+push_off_r = 81  # 1 once a section's push is off
+schedule = [11, 12]  # force schedules: Contouring, Contouring End
+
+[rules]  # the build's margins and choices
+sleeves = [2, 1]
+band_deg = 45.0          # presentations within this of level go first
+b_gap_mm = 1.0           # the scanned part off the sleeve at run ends
+sanding_mm = 1.0         # stand-off with force control on
+ceiling_mm = 5.0         # the most stand-off allowed
+thetas_deg = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, -90]  # presentations: run-frame turns about the sleeve
+travel_mm = [-5.0, -3.0, -1.0, 1.0, 3.0]  # push travel checked, + past the planned contact
+margin_deg = 2.0         # joint limits
+singular_deg = 10.0      # FORC-199's singular poses
+axis_min_mm = 300.0      # FORC-201: the wrist off J1's axis
+j5_tool_deg = 120.0      # |J5| under the tool-fold limit
+gaps_mm = { grip = {collar = 5.0, "bare shaft" = 2.0}, stack = {sandpaper = 3.0, "drum end and groove" = 3.0, collar = 5.0, "bare shaft" = 3.0} }
+brush_mm = 0.5           # the part off the sandpaper beyond Moonshot's drum
+cell_mm = 15.0           # everything off the rest of the cell
+hoses_mm = 5.0           # the hoses off all of the sander
+sleeve_move_mm = 5.0     # joint moves off the sleeve
+shift_mm = 10.0          # the sander moved along the shaft
+approach_mm = 5.0        # FORC-263's approach
+first_deg = 30.0         # a section's first move off the push
+b_guard_mm = 0.1
+match_mm = 0.3           # the gap check: scan and model agree within this
+lift_mm = 25.0
+lift_min_mm = 10.0
+heights_mm = [2, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200]
+retreat_mm = 3.0
+retreat_mm_s = 50
+end_cnt = 50
+time_factor = 4          # each timed move takes this many times Moonshot's time
+min_run_mm = 5.0
+min_run_share = 0.1
+depth_rate_mm_s = 10.0   # the top of Pushing Dir. Velocity
+ups_mm = [150.0, 300.0]
+step_mm = 2.5            # checks along moves every this many mm of motion
+step_deg = 1.0
+dig_mm = 0.5
+max_turn_deg = 45.0      # the most a straight move inside a run may turn the part
+patch_mm = 0.25
+guard_deg = 0.5
+dust_objects = ["dust hoses"]
+stand_objects = ["stand", "floor"]
+
+[check]  # the checker's own numbers
+reading_mm = 0.5       # GUESS: reading the gap check
+reseat_mm = 0.5        # GUESS: the part re-seated in its holder
+first_force_n = 4.0    # the first Contouring Force
+bag_n_mm = 4.4         # a sanding bag's give
+touching_mm = 0.2
+near_mm = 10.0
+turn_listed_deg = 10.0
+edge_mm = 10.0         # the gap check's stops off the sandpaper's edge
+gain_hz = 0.1
+spring_n_mm = 98.0665  # FANUC's example Environment Spring K
+force_limit_n = 50.0
+threshold_n = 3.0      # Contact F Threshold
