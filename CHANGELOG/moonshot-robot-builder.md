@@ -26,3 +26,8 @@ scripts and into Moonshot, as the `moonshot.robot` subpackage.
   - `pyproject.toml`: the new package and its data;
   - the two READMEs: how to run it;
   - `tests/moonshot/test_robot.py` and its LR Mate reference poses.
+
+## 2026-12-15 02:47 CST (2026-12-15 08:47 UTC)
+CI: the Python 3.9 test job now runs on ubuntu-24.04. GitHub's `ubuntu-latest` image is now Ubuntu 26.04, and
+setup-python has no Python 3.9 build for it, so that job failed at setup on any branch, master included. The
+Python 3.12 job and the Moonshot job stay on `ubuntu-latest`.
