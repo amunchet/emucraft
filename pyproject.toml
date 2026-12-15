@@ -30,7 +30,7 @@ moonshot-web = "moonshot.web:main"
 moonshot-mcp = "moonshot.server:main"
 
 [tool.setuptools]
-packages = ["emucraft", "moonshot"]
+packages = ["emucraft", "moonshot", "moonshot.robot"]
 
 [tool.setuptools.dynamic]
 version = { attr = "emucraft.__version__" }
@@ -38,6 +38,8 @@ version = { attr = "emucraft.__version__" }
 [tool.setuptools.package-data]
 emucraft = ["web/*", "web/**/*", "_kernel/*"]
 moonshot = ["page/*"]
+"moonshot.robot" = ["settings/robots/*.toml", "settings/demo/*.toml", "settings/demo/*.py", "settings/demo/data/*",
+                    "settings/demo/data/plan/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

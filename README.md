@@ -144,6 +144,9 @@ python -m moonshot.fanuc results/plate
 - **MCP server** (`moonshot-mcp`, `pip install -e ".[moonshot-mcp]"`): the same pipeline for an MCP client, run as
   its own process or container. It is separate from emucraft's own G-code MCP server, `emucraft mcp`.
 - **Command line**: `moonshot` (or `python -m moonshot`) and `python -m moonshot.fanuc`.
+- **Robot programs for a cell** (`python -m moonshot.robot build|check`): the plan made into FANUC programs a
+  particular sanding cell can run, from robot, cell and part settings files, checked by reading them back. See
+  [the robot builder](moonshot/README.md#robot-programs-for-a-sanding-cell-moonshotrobot).
 
 Moonshot is optional: without its extras, emucraft installs and runs exactly as before.
 
